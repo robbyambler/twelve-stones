@@ -1,0 +1,32 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "bounce-easing",
+        "value": "cubic-bezier(.2, 1.4, .4, 1)",
+        "createdAt": "2026-12-31T23:29:07.170Z",
+        "reason": "Robby asked for a Jackbox-style party look with animations and pizzazz (2026-12-31); overshoot on pop-ins, stamps and bounces is the intended style"
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "cubic-bezier(.2, 1.5, .4, 1)",
+        "createdAt": "2026-12-31T23:29:07.224Z",
+        "reason": "Robby asked for a Jackbox-style party look with animations and pizzazz (2026-12-31); overshoot on pop-ins, stamps and bounces is the intended style"
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "cubic-bezier(.2, 1.6, .4, 1)",
+        "createdAt": "2026-12-31T23:29:07.274Z",
+        "reason": "Robby asked for a Jackbox-style party look with animations and pizzazz (2026-12-31); overshoot on pop-ins, stamps and bounces is the intended style"
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "cubic-bezier(.3, 1.6, .5, 1)",
+        "createdAt": "2026-12-31T23:29:07.324Z",
+        "reason": "Robby asked for a Jackbox-style party look with animations and pizzazz (2026-12-31); overshoot on pop-ins, stamps and bounces is the intended style"
+      }
+    ]
+  }
+}
