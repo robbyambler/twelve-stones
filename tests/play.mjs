@@ -19,7 +19,9 @@ const url = `http://127.0.0.1:${server.address().port}/`, errors = [], wait = ms
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
 try {
   const cx = await browser.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
-  await cx.route('**/peerjs@*/**', r => r.fulfill({ path: fileURLToPath(file('./peer-shim.js')), contentType: 'text/javascript' }));
+  // Stand in for PeerJS before the page loads (the real CDN file is pinned by its hash, so it can't be swapped by URL).
+  await cx.addInitScript({ path: fileURLToPath(file('./peer-shim.js')) });
+  await cx.route('**/peerjs@*/**', r => r.abort());
   const open = async u => { const p = await cx.newPage(); p.on('pageerror', e => errors.push(String(e))); await p.goto(u); return p; };
   const state = p => p.evaluate(() => V && { phase: V.phase, q: V.q && V.q.text, opts: V.q && V.q.opts, players: V.players.length, online: V.players.filter(x => x.on).length });
   const shot = async (p, n) => { await wait(1200); return p.screenshot({ path: shots + n + '.png' }); };

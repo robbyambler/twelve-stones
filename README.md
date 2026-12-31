@@ -27,6 +27,14 @@ The phone that starts the game holds the rules, scores and questions. Other phon
 - Some office and guest networks block direct connections. If someone can't join, put both phones on the same Wi-Fi or use mobile data.
 - With no connection at all, the host can add players who share one phone.
 
+## Privacy
+
+- No accounts, ads, analytics or tracking, and no database.
+- The name a player types goes only to the other phones in that game, over WebRTC's encrypted direct connection. Everyone in the game sees it, and anyone with the four-letter code can join, so use first names.
+- To introduce the phones, the free PeerJS service (0.peerjs.com), Google's STUN server and, on networks that block direct connections, PeerJS's relay servers see each phone's IP address and the game code. They never see names or answers; relayed traffic stays encrypted.
+- Loading the page shares the visitor's IP address with GitHub Pages, and with jsDelivr or unpkg, which serve PeerJS. The PeerJS file is pinned by its hash, so a changed copy won't run.
+- Each phone keeps its own name for next time. The host's phone keeps the game, with every player's name, for up to six hours so a reload can resume it. Old games are cleared the next time the page opens. "Forget me on this phone", under How to play, clears it all.
+
 ## Rules
 
 - Roll, choose a direction, and answer the question for the category you land on.

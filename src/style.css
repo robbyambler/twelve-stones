@@ -185,6 +185,7 @@ svg.gem{display:block;width:100%;height:auto;overflow:visible}
 dialog{border:0;border-radius:14px;padding:22px;width:min(400px,calc(100vw - 32px));max-height:86dvh;margin:auto;color:var(--ink)}
 dialog::backdrop{background:#141b4db3}
 dialog h2{font-size:26px;margin-bottom:12px}
+dialog h3{font:800 18px var(--slab);margin:16px 0 4px}
 dialog .stack{display:grid;gap:10px;margin-top:18px}
 dialog li{margin:0 0 9px}
 dialog ul{padding-left:20px}

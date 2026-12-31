@@ -37,7 +37,7 @@ A multiplayer Bible trivia board game for phones, in the spirit of classic categ
 - Keep it static, with no database. No analytics, accounts or trackers.
 - No runtime npm dependencies without asking.
 - Always pass names and question text through `esc()` before putting them in HTML.
-- Don't use the Trivial Pursuit name, or its wheel board and wedge pieces.
+- Don't borrow any existing game's name, board, pieces, characters or art. Keep everything original.
 
 ## Design
 

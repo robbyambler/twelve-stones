@@ -2,6 +2,8 @@
 /* ---------- settings you may want to change ---------- */
 const MAX_PLAYERS=8, ROOM='twelve-stones-v1-';
 const PEER_URLS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
+/* the browser refuses the file if a CDN ever serves anything else. Update it with the version: openssl dgst -sha384 -binary peerjs.min.js | openssl base64 -A */
+const PEER_SRI='sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
 const CATS=[
  {name:'Beginnings',stone:'ruby',many:'rubies',about:'Genesis to Deuteronomy'},
  {name:'Judges & Kings',stone:'topaz',many:'topazes',about:'Joshua to Esther'},
@@ -180,7 +182,7 @@ function reveal(){
 let fresh=false, peer=null, link=null, net='', netTry=0, joinInfo=null, lastMsg=0, joined=false, retryT=0;
 function loadPeer(){
   if(window.Peer)return Promise.resolve();
-  const get=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=()=>window.Peer?ok():no();s.onerror=no;document.head.append(s)});
+  const get=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.integrity=PEER_SRI;s.crossOrigin='anonymous';s.onload=()=>window.Peer?ok():no();s.onerror=no;document.head.append(s)});
   return get(PEER_URLS[0]).catch(()=>get(PEER_URLS[1]));
 }
 function setNet(n){net=n;draw$()}
@@ -423,10 +425,10 @@ let flick=0;
 
 const dlg=$('dialog');
 function openDlg(h){dlg.innerHTML=h;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
-const RULES=`<h2>How to play</h2><ul><li>Roll, then choose which way to go round the board.</li><li>Answer the question for the category you land on. Get it right and you set that stone in your breastpiece.</li><li>Everyone else answers at the same time. If the player whose turn it is misses, the fastest correct answer takes the stone.</li><li>Land on a category you’ve already filled and a correct answer earns another roll.</li><li>With a full breastpiece, your next turn is the final question. Another player picks the category. Answer it to win.</li></ul><p class="note">The host’s phone runs the game, so keep it open and awake.</p><p class="legal">Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. ESV Text Edition: 2025. The ESV text may not be quoted in any publication made available to the public by a Creative Commons license. The ESV may not be translated in whole or in part into any other language. Used by permission. All rights reserved. <a href="https://www.esv.org" target="_blank" rel="noopener">www.esv.org</a></p><div class="stack"><button class="btn" data-a="close">Close</button></div>`;
+const RULES=()=>`<h2>How to play</h2><ul><li>Roll, then choose which way to go round the board.</li><li>Answer the question for the category you land on. Get it right and you set that stone in your breastpiece.</li><li>Everyone else answers at the same time. If the player whose turn it is misses, the fastest correct answer takes the stone.</li><li>Land on a category you’ve already filled and a correct answer earns another roll.</li><li>With a full breastpiece, your next turn is the final question. Another player picks the category. Answer it to win.</li></ul><p class="note">The host’s phone runs the game, so keep it open and awake.</p><h3>Privacy</h3><p class="note">No accounts, ads or tracking. The name you type goes only to the phones in your game, over an encrypted direct connection. To introduce the phones, the free PeerJS service and Google’s connection servers see each phone’s internet address and the game code, never names or answers. This phone remembers your name for next time, and the host’s phone keeps the game for up to six hours so a reload can resume it.</p>${V?'':'<button class="text" style="margin-left:-10px" data-a="forget">Forget me on this phone</button>'}<p class="legal">Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. ESV Text Edition: 2025. The ESV text may not be quoted in any publication made available to the public by a Creative Commons license. The ESV may not be translated in whole or in part into any other language. Used by permission. All rights reserved. <a href="https://www.esv.org" target="_blank" rel="noopener">www.esv.org</a></p><div class="stack"><button class="btn" data-a="close">Close</button></div>`;
 const ACT={
   home(){formErr='';screen='home';draw$()},'to-new'(){formErr='';screen='new';draw$()},'to-join'(){formErr='';screen='join';draw$()},
-  resume(){formErr='';hostResume()},rules(){openDlg(RULES)},close(){dlg.close()},
+  resume(){formErr='';hostResume()},rules(){openDlg(RULES())},forget(d,el){['name','used','host'].forEach(k=>LS(k,null));el.textContent='Done. Nothing from this game is stored here.';el.disabled=true},close(){dlg.close()},
   leave(){dlg.close();const h=hosting;
     if(h)Object.values(conns).forEach(c=>{try{c.send({t:'bye',why:'The host ended the game.'})}catch(e){}});leave();if(h)LS('host',null);formErr='';screen='home';draw$()},
   set(d){act('set',{[d.k]:JSON.parse(d.v)})},kick(d){act('kick',{id:d.v})},
@@ -445,6 +447,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,name=
 window.addEventListener('hashchange',()=>{if(!V&&cleanCode(location.hash.slice(1)).length===4){screen='join';draw$()}});
 
 (function boot(){
+  const old=LS('host');if(old&&(!old.S||['over','lobby'].includes(old.S.phase)||Date.now()-old.at>6*36e5)&&!SS('hosting'))LS('host',null);
   if(SS('hosting')&&hostResume())return;
   const j=SS('join');if(j&&j.code)return join(j.code,j.name);
   if(cleanCode(location.hash.slice(1)).length===4)screen='join';
