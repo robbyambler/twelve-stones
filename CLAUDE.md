@@ -41,10 +41,12 @@ A multiplayer Bible trivia board game for phones, in the spirit of classic categ
 
 ## Design
 
-- Modern, clean, professional. Built for a phone held in one hand, from 320px wide.
-- Deep blue `#22318c`, cool linen `#eef1f7`, gold settings. Bitter for headings and questions, DM Sans for everything else.
-- The stones are the one bold element. Each category has its own color and its own cut, so color is never the only cue.
-- Plain, sentence-case copy. Buttons say what they do. Respect reduced motion. No decorative animation.
+- Party-game stage: bold, playful, chunky. Built for a phone held in one hand, from 320px wide.
+- Deep blue `#22318c` stage with slow light rays (home, board, game over); cool linen `#eef1f7` for forms and the lobby. Bitter for headings and questions, DM Sans for everything else.
+- Sticker look: thick ink outlines (`--edge`) and hard drop shadows (`--lift`) on buttons, tiles, cards and answers. Buttons press down when tapped.
+- The stones are the hero. Each category has its own color and its own cut, so color is never the only cue.
+- Motion should tell players what's happening: the board deals in, pawns hop space by space, the die tumbles, the turn banner pops, answers rise in, reveals get a stamp, and correct answers and wins get confetti. Classes starting `fx-` play once; `draw$()` ignores them when deciding whether to re-render. JavaScript effects check `calm`. Reduced motion turns everything off.
+- Plain, sentence-case copy; a little playfulness in stamps and banners ("Correct!", "Stolen!"). Buttons say what they do.
 
 ## Questions and Scripture
 
@@ -58,7 +60,7 @@ Format: `Question|Correct answer|Wrong|Wrong|Wrong|Reference`. The app shuffles 
 
 ## Known gaps
 
-- [ ] Never tested with real phones on real networks. The test uses a stand-in for PeerJS (`tests/peer-shim.js`). Try Wi-Fi to mobile data first.
+- [x] Real phones: Robby played with a second phone on 2026-12-31 and it worked. The automated test still uses a stand-in for PeerJS (`tests/peer-shim.js`).
 - [ ] Robby to check ESV quotes. Only Genesis 28:12, Hosea 1:9, Matthew 2:11 and James 2:26 were confirmed. A 2026-12-31 review (from memory, no ESV text) found quoted wording on questions.txt lines 30, 84, 92, 93, 112, 138, 150, 164, 195, 240, 243, and near-ESV phrasing on 23, 60, 159, 175, 182, 232, 241, 242.
 - [ ] Compare the copyright notice with Crossway's exact "ESV Digital Permissions" wording.
 - [ ] The free PeerJS cloud and its relay servers come with no uptime promise. If connections fail often, look at a dedicated TURN relay.

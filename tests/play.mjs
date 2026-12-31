@@ -22,7 +22,7 @@ try {
   await cx.route('**/peerjs@*/**', r => r.fulfill({ path: fileURLToPath(file('./peer-shim.js')), contentType: 'text/javascript' }));
   const open = async u => { const p = await cx.newPage(); p.on('pageerror', e => errors.push(String(e))); await p.goto(u); return p; };
   const state = p => p.evaluate(() => V && { phase: V.phase, q: V.q && V.q.text, opts: V.q && V.q.opts, players: V.players.length, online: V.players.filter(x => x.on).length });
-  const shot = (p, n) => p.screenshot({ path: shots + n + '.png' });
+  const shot = async (p, n) => { await wait(1200); return p.screenshot({ path: shots + n + '.png' }); };
 
   const host = await open(url); await shot(host, 'home');
   await host.click('[data-a=to-new]'); await host.fill('#name', 'Host'); await host.click('form .btn');

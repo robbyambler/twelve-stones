@@ -29,6 +29,17 @@ const me=SS('me')||newId(); SS('me',me);
 const myKey=SS('key')||newId(); SS('key',myKey);
 const okId=s=>typeof s==='string'&&/^[a-z0-9]{10}$/.test(s);
 
+/* ---------- motion. Classes starting fx- play once: draw$ ignores them when deciding to re-render ---------- */
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fxSeen=new Set(), once=k=>!fxSeen.has(k)&&!!fxSeen.add(k);
+function confetti(n){if(calm)return;let L=$('#fx');if(!L){L=document.createElement('div');L.id='fx';document.body.append(L)}
+  const W=innerWidth,H=innerHeight;
+  for(let i=0;i<n;i++){const e=document.createElement('i'),x=(Math.random()-.5)*W*1.1,top=-(H*.35+Math.random()*H*.45),r=Math.random()*900-450;
+    e.style.background=HEX[i%6];L.append(e);
+    e.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${x*.7}px,${top}px) rotate(${r*.5}deg)`,offset:.45},{transform:`translate(${x}px,${top*.2}px) rotate(${r}deg)`,opacity:0}],
+      {duration:1500+Math.random()*700,easing:'cubic-bezier(.15,.7,.45,1)',delay:Math.random()*120}).onfinish=()=>e.remove()}}
+const bump=(el,frames,ms)=>{if(el&&!calm)el.animate(frames,{duration:ms,easing:'cubic-bezier(.3,1.5,.5,1)'})};
+
 /* ---------- stones ---------- */
 const P=(n,r,rot=0)=>Array.from({length:n},(_,i)=>{const a=(rot+i*360/n)*Math.PI/180;return[50+r*Math.sin(a),50-r*Math.cos(a)]});
 const CUT=[P(8,50,22.5),[[50,0],[96,50],[50,100],[4,50]],[[24,0],[76,0],[94,18],[94,82],[76,100],[24,100],[6,82],[6,18]],
@@ -263,6 +274,8 @@ function receive(v){
   if(v.q&&fresh&&v.phase==='question'&&!v.q.done.includes(actor()))myPick=null;
   fresh=false;
   if(v.q){if(v.q.id!==qSeen){qSeen=v.q.id;myPick=null}qEnds=v.q.left==null?0:Date.now()+v.q.left}
+  if(v.phase==='reveal'&&v.q&&v.res&&(v.res.ok||v.res.got)&&once('cf'+v.code+v.q.id))setTimeout(()=>confetti(v.res.won?70:34),250);
+  if(v.phase==='over'&&v.winner&&once('win'+v.code+v.qs))setTimeout(()=>confetti(110),300);
   if(first){awake();v.players.forEach(p=>shown[p.id]=p.pos);lastRoll=v.rolls;lastMove=v.moves}
   if(v.rolls!==lastRoll){lastRoll=v.rolls;rolling=true;setTimeout(()=>{rolling=false;draw$()},750)}
   if(v.mv&&v.moves!==lastMove&&v.phase==='moving'){lastMove=v.moves;walk(v.mv)}
@@ -273,7 +286,10 @@ function receive(v){
   if(tk)lastTurn=tk;
   draw$();
 }
-function walk(m){let k=m.k;(function step(){if(!V||!k--)return;shown[m.id]=(shown[m.id]+m.d+24)%24;pawns();setTimeout(step,180)})()}
+function walk(m){let k=m.k;(function step(){if(!V||k<=0)return;k--;shown[m.id]=(shown[m.id]+m.d+24)%24;pawns();
+  const n=document.getElementById('pw-'+m.id);
+  bump(n&&n.firstChild,[{transform:'none'},{transform:'translateY(-55%) scale(1.15)',offset:.45},{transform:'scale(1.12,.86)',offset:.85},{transform:'none'}],190);
+  if(k)setTimeout(step,180);else bump(app.querySelector(`.tile[data-i="${shown[m.id]}"]`),[{transform:'none'},{transform:'scale(1.3) rotate(-4deg)'},{transform:'none'}],420)})()}
 const cell=i=>i<7?[0,i]:i<13?[i-6,6]:i<19?[6,18-i]:[24-i,0];
 const ini=n=>{const w=n.split(' ');return esc((w[1]?w[0][0]+w[1][0]:n.slice(0,2)).toUpperCase())};
 const tok=p=>`<span class="tok${p.id===me?' me':''}${p.on||p.local?'':' off'}" aria-hidden="true">${ini(p.name)}</span>`;
@@ -306,7 +322,7 @@ function lobby(){
   ${m?`<div class="qr"><svg viewBox="0 0 ${m.length} ${m.length}" shape-rendering="crispEdges" role="img" aria-label="QR code to join"><path d="${path}" fill="#141b4d"/></svg></div>`:'<span></span>'}
   ${u?'<button class="btn" data-a="share">Send invite link</button>':''}</div>
   <div class="sec"><h2>${V.players.length===1?'1 player':V.players.length+' players'}</h2>
-  ${V.players.map(p=>`<div class="who">${tok(p)}<span>${esc(p.name)}</span><small>${p.id===V.host?'Host':p.local?(h?'This phone':'On host’s phone'):p.on?'':'Offline'}</small>${h&&p.id!==me?`<button class="text" data-a="kick" data-v="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button>`:''}</div>`).join('')}
+  ${V.players.map(p=>`<div class="who${once('who'+V.code+p.id)?' fx-new':''}">${tok(p)}<span>${esc(p.name)}</span><small>${p.id===V.host?'Host':p.local?(h?'This phone':'On host’s phone'):p.on?'':'Offline'}</small>${h&&p.id!==me?`<button class="text" data-a="kick" data-v="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button>`:''}</div>`).join('')}
   ${h&&V.players.length<MAX_PLAYERS?'<button class="text" style="margin-left:-10px;color:var(--blue)" data-a="guest">Add someone on this phone</button>':''}</div>
   ${h?`<div class="sec"><h2>Game settings</h2><div class="opt"><span>Stones to win</span>${seg('goal',[[6,'6'],[12,'12']])}</div>
   <div class="opt"><span>Answer time</span>${seg('secs',[[20,'20s'],[30,'30s'],[45,'45s'],[0,'Off']])}</div>
@@ -321,10 +337,11 @@ function game(){
   const p=V.players[V.turn],mine=ctl(p.id),canMove=V.phase==='move'&&!rolling,pick=canMove&&mine;
   const dest={};if(canMove){dest[(p.pos+V.die)%24]=1;dest[(p.pos-V.die+24)%24]=-1}
   const tiles=TRACK.map((t,i)=>{const[r,c]=cell(i),d=dest[i],go=d&&pick;
-    return`<${go?'button':'div'} class="tile ${t===ANY?'any':t===AGAIN?'again':'k'+t}${d?' pick':''}" style="grid-area:${r+1}/${c+1}" ${go?`data-a="move" data-v="${d}" aria-label="Move to ${esc(tname(t))}"`:''}>${t===ANY?'Any':t===AGAIN?'Roll<br>again':gem(t)}</${go?'button':'div'}>`}).join('');
+    return`<${go?'button':'div'} class="tile ${t===ANY?'any':t===AGAIN?'again':'k'+t}${d?' pick':''}" data-i="${i}" style="grid-area:${r+1}/${c+1};--i:${i}" ${go?`data-a="move" data-v="${d}" aria-label="Move to ${esc(tname(t))}"`:''}>${t===ANY?'<span>Any</span>':t===AGAIN?'Roll<br>again':gem(t)}</${go?'button':'div'}>`}).join('');
+  const deal=once('deal'+V.code+':'+gameNo), sk=[V.phase,V.turn,V.rolls,V.qs,rolling].join('/'), pop=sk!==lastSay;lastSay=sk;
   const who=p.id===me?'Your turn':esc(p.name)+'’s turn', nm=p.id===me?'You':esc(p.name);
   let say='';
-  if(V.phase==='roll')say=`<h2>${who}</h2>${V.note==='again'?'<p>Landed on Roll again.</p>':''}${mine?'<button class="btn" data-a="roll">Roll</button>':`<p>${up$(p)?'Waiting for the roll.':esc(p.name)+' lost connection.'}</p>`}`;
+  if(V.phase==='roll')say=`<h2${p.id===me||mine?' class="me"':''}>${who}</h2>${V.note==='again'?'<p>Landed on Roll again.</p>':''}${mine?'<button class="btn gold" data-a="roll">Roll the die</button>':`<p>${up$(p)?'Waiting for the roll.':esc(p.name)+' lost connection.'}</p>`}`;
   else if(V.phase==='move'&&rolling)say=`<h2>Rolling…</h2>`;
   else if(V.phase==='move'){
     const way=d=>{const t=TRACK[(p.pos+d*V.die+24)%24],cap=need(V.set.goal),own=t<6&&p.st[t]>=cap;
@@ -338,18 +355,18 @@ function game(){
   return`<div class="wrap game"><div class="strip">${V.players.map((q,i)=>{let l=[...q.st],d='';for(let j=0;j<V.set.goal;j++){const c=j%6;d+=l[c]>0?`<i style="background:${HEX[c]}"></i>`:'<i></i>';if(l[c]>0)l[c]--}
     return`<div class="chip${i===V.turn?' turn':''}">${tok(q)}<b>${esc(q.name)}</b><span class="dots" role="img" aria-label="${total(q)} of ${V.set.goal} stones">${d}</span></div>`}).join('')}
     <button class="menu" data-a="menu" aria-label="Game menu"><svg width="22" height="16" viewBox="0 0 22 16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M2 2h18M2 8h18M2 14h18"/></svg></button></div>
-  <div class="board">${tiles}<div class="mid">${plate(p.st,V.set.goal)}<div class="die${rolling?' roll':''}${V.die?'':' idle'}" role="img" aria-label="${V.die?'Rolled '+(+V.die):'Die'}">${Array.from({length:9},(_,i)=>`<i class="${DIE[V.die||5].includes(i)?'on':''}"></i>`).join('')}</div></div><div id="pawns"></div></div>
-  <div class="say" aria-live="polite">${say}</div></div>${V.q&&(V.phase==='question'||V.phase==='reveal')?question():''}`;
+  <div class="board${deal?' fx-deal':''}">${tiles}<div class="mid${V.set.goal===6?' stack6':''}"><b class="whose">${p.id===me?'Your':esc(p.name)+'’s'} breastpiece</b>${plate(p.st,V.set.goal)}<div class="die${rolling?' roll':''}${V.die?'':' idle'}" role="img" aria-label="${V.die?'Rolled '+(+V.die):'Die'}">${Array.from({length:9},(_,i)=>`<i class="${DIE[V.die||5].includes(i)?'on':''}"></i>`).join('')}</div></div><div id="pawns"></div></div>
+  <div class="say${pop?' fx-pop':''}" aria-live="polite">${say}</div></div>${V.q&&(V.phase==='question'||V.phase==='reveal')?question():''}`;
 }
 const up$=p=>p.on||p.local;
 const cats=p=>`<div class="six-pick">${CATS.map((c,i)=>`<button class="k${i}" data-a="cat" data-v="${i}">${gem(i)}<span>${esc(c.name)}${p&&p.st[i]>=need(V.set.goal)?'<small>Already full</small>':''}</span></button>`).join('')}</div>`;
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Correct"><path d="M4 13l5 5L20 6"/></svg>',
  CROSS='<svg viewBox="0 0 24 24" fill="none" stroke="#c4213b" stroke-width="3.4" stroke-linecap="round" role="img" aria-label="Your answer, incorrect"><path d="M5 5l14 14M19 5L5 19"/></svg>';
-let qAnim=0;
+let qAnim=0, lastSay='', gameNo=0;
 function question(){
   const q=V.q,p=V.players[V.turn],rev=V.phase==='reveal',as=actor(),can=q.elig.includes(as)&&!rev,done=q.done.includes(as)||myPick!==null;
   const pk=rev?(q.picks[as]===undefined?null:q.picks[as]):myPick,c=CATS[q.c],mine=ctl(p.id),nm=esc(p.name),r=V.res,st=c.stone;
-  const enter=qAnim!==q.id;qAnim=q.id;
+  const enter=qAnim!==q.id;qAnim=q.id;const rvIn=rev&&once('rv'+V.code+q.id);
   let msg='';
   if(rev){const g=r.got&&vp(r.got);
     msg=r.won?`${p.id===me?'You win':nm+' wins'} the game.`:q.final?`Not this time. ${p.id===me?'You':nm} can try again next turn.`
@@ -358,12 +375,12 @@ function question(){
   }else if(!can)msg=`${nm} is answering.`;
   else if(done){const w=q.elig.filter(i=>!q.done.includes(i)&&i!==as&&vp(i)&&up$(vp(i))).map(i=>esc(vp(i).name));msg=w.length?'Waiting for '+w.join(', ')+'.':'Answer locked in.'}
   else if(p.id!==as)msg=`Answer too. If ${nm} misses, the fastest correct answer takes the ${st}.`;
-  return`<div class="ask k${q.c}${enter?' in':''}"><div class="wrap"><div class="big">${gem(q.c)}</div>
+  return`<div class="ask k${q.c}${enter?' fx-in':''}${rvIn?' fx-rv':''}${rev&&(r.ok||r.got)?' win':''}"><div class="wrap"><div class="big">${gem(q.c)}</div>
   <div class="top"><b>${esc(c.name)}</b><span>${q.final?'Final question for ':'For '}${p.id===me?'you':nm}</span></div>
   <div class="time" ${rev||q.left==null?'style="visibility:hidden"':''}><i id="tbar"></i></div>
   <h2>${esc(q.text)}</h2><div class="opts">${q.opts.map((o,i)=>{const good=rev&&i===q.right,bad=rev&&pk===i&&!good;
-    return`<button class="o${good?' good':''}${!rev&&pk===i?' sel':''}${(rev&&!good&&!bad)||(!rev&&done&&pk!==i)?' dim':''}" data-a="ans" data-v="${i}" ${can&&!done?'':'disabled'}><span>${esc(o)}</span>${good?CHECK:bad?CROSS:''}</button>`}).join('')}</div>
-  <div class="res" aria-live="polite"><p>${msg}</p>${rev?`<a class="ref" href="https://www.esv.org/${encodeURIComponent(q.ref).replace(/%20/g,'+').replace(/%3A/g,':')}/" target="_blank" rel="noopener">Read ${esc(q.ref)} (ESV)</a>`:''}${rev&&(mine||hosting)?`<button class="btn" data-a="next">${r.won?'See the results':r.again&&mine?'Roll again':'Continue'}</button>`:''}</div></div></div>`;
+    return`<button class="o${good?' good':''}${bad?' bad':''}${!rev&&pk===i?' sel':''}${(rev&&!good&&!bad)||(!rev&&done&&pk!==i)?' dim':''}" style="--n:${i}" data-a="ans" data-v="${i}" ${can&&!done?'':'disabled'}><b class="l" aria-hidden="true">${'ABCD'[i]}</b><span>${esc(o)}</span>${good?CHECK:bad?CROSS:''}</button>`}).join('')}</div>
+  <div class="res" aria-live="polite">${rev?`<div class="stamp">${r.won?'Winner!':r.ok?'Correct!':r.got?'Stolen!':r.late?'Time’s up':'Not quite'}</div>`:''}<p>${msg}</p>${rev?`<a class="ref" href="https://www.esv.org/${encodeURIComponent(q.ref).replace(/%20/g,'+').replace(/%3A/g,':')}/" target="_blank" rel="noopener">Read ${esc(q.ref)} (ESV)</a>`:''}${rev&&(mine||hosting)?`<button class="btn" data-a="next">${r.won?'See the results':r.again&&mine?'Roll again':'Continue'}</button>`:''}</div></div></div>`;
 }
 function over(){
   const w=vp(V.winner),l=[...V.players].sort((a,b)=>(b.id===V.winner)-(a.id===V.winner)||total(b)-total(a)||b.right-a.right),t=w||l[0];
@@ -377,20 +394,22 @@ function pawns(){
   V.players.forEach((p,i)=>{
     let n=document.getElementById('pw-'+p.id);
     if(!n){n=document.createElement('div');n.id='pw-'+p.id;el.append(n)}
-    n.className='pawn'+(i===V.turn?' turn':'');n.innerHTML=tok(p);
+    n.className='pawn'+(i===V.turn?' turn':'');const t=tok(p);if(n._t!==t){n.innerHTML=t;n._t=t}
     const s=shown[p.id]||0,[r,c]=cell(s),k=at[s]=(at[s]||0)+1,o=k-1;
     const m=sum[s],w=m>4?3:2,z=m>4?.46:m>1?.66:1,sp=m>4?30:46,x=m>1?(o%w-(w-1)/2)*sp:0,y=m>1?(Math.floor(o/w)-(Math.ceil(m/w)-1)/2)*sp:0;
     n.style.transform=`translate(${c*100+x}%,${r*100+y}%) scale(${z})`;
   });
 }
-let lastHtml='',stripAt='';
+let lastHtml='',stripAt='',lastKind='';
 function draw$(){
+  const kind=screen==='game'&&V?V.phase==='lobby'?'lobby':V.phase==='over'?'over':'game':screen;if(kind==='game'&&lastKind!=='game')gameNo++;lastKind=kind;
   const h=screen==='game'&&V?(V.phase==='lobby'?lobby():V.phase==='over'?over():game()):screen==='new'||screen==='join'?form(screen)
     :screen==='joining'?'<div class="wrap" style="justify-content:center"><h1 style="font-size:36px">Joining '+esc(joinInfo?joinInfo.code:'')+'…</h1><p class="note" style="margin:10px 0 24px">Connecting to the host’s phone.</p><button class="btn line" data-a="leave">Cancel</button></div>':home();
-  const bl=screen==='home'||(V&&V.phase==='over')?'#22318c':'#eef1f7';document.body.style.background=bl;$('meta[name=theme-color]').content=V&&V.q?HEX[V.q.c]:bl;
-  if(h!==lastHtml){
+  const stage=['home','game','over'].includes(kind),bl=stage?'#22318c':'#eef1f7';document.body.classList.toggle('stage',stage);$('meta[name=theme-color]').content=V&&V.q?HEX[V.q.c]:bl;
+  const plain=h.replace(/ fx-[a-z]+/g,'');
+  if(plain!==lastHtml){
     const f=document.activeElement,key=f&&f.dataset&&f.dataset.a?[f.dataset.a,f.dataset.k,f.dataset.v]:null,sx=$('.strip')?$('.strip').scrollLeft:0,ax=$('.ask')?$('.ask').scrollTop:0;
-    const keep=$('#pawns');app.innerHTML=lastHtml=h;
+    const keep=$('#pawns');app.innerHTML=h;lastHtml=plain;
     if(keep&&$('#pawns'))$('#pawns').replaceWith(keep);
     const sp=$('.strip'),tc=$('.chip.turn');if(sp){sp.scrollLeft=sx;const tk=V.turn+':'+V.phase;if(tc&&tk!==stripAt&&V.phase==='roll')sp.scrollLeft=tc.offsetLeft-16;stripAt=tk}if($('.ask'))$('.ask').scrollTop=ax;
     if(key){const n=[...app.querySelectorAll('[data-a="'+key[0]+'"]')].find(e=>e.dataset.k===key[1]&&e.dataset.v===key[2]);if(n)n.focus({preventScroll:true})}
@@ -398,7 +417,9 @@ function draw$(){
   pawns();
   const b=$('#bar');b.hidden=!(V&&V.phase!=='lobby'&&(net==='retry'&&!hosting));b.textContent='Reconnecting to the host…';
 }
-(function tick(){const b=$('#tbar');if(b&&V&&V.q&&V.phase==='question'&&V.q.span)b.style.transform='scaleX('+Math.max(0,Math.min(1,(qEnds-Date.now())/V.q.span))+')';requestAnimationFrame(tick)})();
+let flick=0;
+(function tick(){const dd=rolling&&!calm&&$('.die');if(dd&&performance.now()-flick>75){flick=performance.now();const f=1+rnd(6);dd.querySelectorAll('i').forEach((e,i)=>e.className=DIE[f].includes(i)?'on':'')}
+  const b=$('#tbar');if(b&&V&&V.q&&V.phase==='question'&&V.q.span)b.style.transform='scaleX('+Math.max(0,Math.min(1,(qEnds-Date.now())/V.q.span))+')';requestAnimationFrame(tick)})();
 
 const dlg=$('dialog');
 function openDlg(h){dlg.innerHTML=h;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
