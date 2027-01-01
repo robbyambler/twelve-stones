@@ -61,7 +61,7 @@ Format: `Question|Correct answer|Wrong|Wrong|Wrong|Reference`. The app shuffles 
 ## Known gaps
 
 - [x] Real phones: Robby played with a second phone on 2026-12-31 and it worked. The automated test still uses a stand-in for PeerJS (`tests/peer-shim.js`).
-- [ ] Robby to check ESV quotes. Only Genesis 28:12, Hosea 1:9, Matthew 2:11 and James 2:26 were confirmed. A 2026-12-31 review (from memory, no ESV text) found quoted wording on questions.txt lines 30, 84, 92, 93, 112, 138, 150, 164, 195, 240, 243, and near-ESV phrasing on 23, 60, 159, 175, 182, 232, 241, 242.
+- [x] ESV wording: Robby checked every quoted or near-quoted question against his ESV on 2026-12-31. Any new question that quotes Scripture needs the same check by him.
 - [ ] Compare the copyright notice with Crossway's exact "ESV Digital Permissions" wording.
 - [ ] The free PeerJS cloud and its relay servers come with no uptime promise. If connections fail often, look at a dedicated TURN relay.
 
